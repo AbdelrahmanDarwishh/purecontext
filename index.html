@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PureContext — Your AI memory layer</title>
+<meta name="description" content="A persistent memory layer that works across ChatGPT, Claude, Gemini, and Perplexity. Save 5–15 minutes every time you switch AI platforms." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Outfit:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f7f6f2;
+    --white: #ffffff;
+    --ink: #161512;
+    --muted: #7a776e;
+    --border: rgba(22,21,18,0.1);
+    --accent: #2a6b4f;
+    --accent-light: #e8f4ef;
+    --accent-mid: #4a9e76;
+    --serif: 'Instrument Serif', Georgia, serif;
+    --sans: 'Outfit', system-ui, sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.1rem 2.5rem;
+    background: rgba(247,246,242,0.92);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    font-family: var(--serif);
+    font-size: 1.35rem;
+    color: var(--ink);
+    text-decoration: none;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .logo-dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+  }
+
+  .nav-links a {
+    font-size: 0.85rem;
+    color: var(--muted);
+    text-decoration: none;
+    font-weight: 400;
+    transition: color 0.15s;
+  }
+  .nav-links a:hover { color: var(--ink); }
+
+  .nav-cta {
+    background: var(--accent) !important;
+    color: white !important;
+    padding: 0.5rem 1.25rem;
+    border-radius: 999px;
+    font-size: 0.85rem !important;
+    font-weight: 500 !important;
+    transition: opacity 0.15s !important;
+  }
+  .nav-cta:hover { opacity: 0.85 !important; }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 8rem 2rem 5rem;
+    position: relative;
+  }
+
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border: 1px solid var(--border);
+    background: var(--white);
+    padding: 0.35rem 1rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 400;
+    color: var(--muted);
+    margin-bottom: 2.25rem;
+    letter-spacing: 0.04em;
+    animation: fadeUp 0.7s ease both;
+  }
+
+  .eyebrow-dot {
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+  }
+
+  .hero h1 {
+    font-family: var(--serif);
+    font-size: clamp(3rem, 8vw, 6rem);
+    line-height: 1.02;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    max-width: 13ch;
+    animation: fadeUp 0.7s 0.1s ease both;
+  }
+
+  .hero h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .hero-sub {
+    margin-top: 1.75rem;
+    font-size: clamp(1rem, 2vw, 1.15rem);
+    color: var(--muted);
+    max-width: 50ch;
+    font-weight: 300;
+    line-height: 1.75;
+    animation: fadeUp 0.7s 0.2s ease both;
+  }
+
+  .hero-form {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 2.5rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    animation: fadeUp 0.7s 0.3s ease both;
+  }
+
+  .hero-form input[type="email"] {
+    padding: 0.8rem 1.4rem;
+    border: 1.5px solid var(--border);
+    border-radius: 999px;
+    font-family: var(--sans);
+    font-size: 0.9rem;
+    background: var(--white);
+    color: var(--ink);
+    width: 290px;
+    outline: none;
+    transition: border-color 0.2s;
+    font-weight: 300;
+  }
+  .hero-form input:focus { border-color: var(--accent); }
+  .hero-form input::placeholder { color: #bbb; }
+
+  .hero-form button {
+    padding: 0.8rem 1.75rem;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 999px;
+    font-family: var(--sans);
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .hero-form button:hover { opacity: 0.88; }
+  .hero-form button:active { transform: scale(0.98); }
+
+  .hero-note {
+    margin-top: 0.85rem;
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 300;
+    animation: fadeUp 0.7s 0.4s ease both;
+  }
+
+  .platforms {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+    margin-top: 3.5rem;
+    animation: fadeUp 0.7s 0.5s ease both;
+  }
+
+  .platforms-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 400;
+    margin-right: 0.25rem;
+  }
+
+  .p-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    background: var(--white);
+  }
+
+  .p-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: #22c55e;
+    flex-shrink: 0;
+  }
+
+  /* SECTIONS */
+  .section-wrap {
+    max-width: 1040px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.75rem;
+    text-align: center;
+  }
+
+  .section-title {
+    font-family: var(--serif);
+    font-size: clamp(2rem, 4vw, 3rem);
+    text-align: center;
+    letter-spacing: -0.02em;
+    line-height: 1.12;
+    color: var(--ink);
+    margin-bottom: 0.85rem;
+  }
+
+  .section-sub {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.95rem;
+    max-width: 48ch;
+    margin: 0 auto 3.5rem;
+    font-weight: 300;
+    line-height: 1.7;
+  }
+
+  /* HOW IT WORKS */
+  .how-section {
+    padding: 6rem 2rem;
+    background: var(--white);
+  }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .step {
+    background: var(--white);
+    padding: 2.25rem 2rem;
+    position: relative;
+  }
+
+  .step-number {
+    font-family: var(--serif);
+    font-size: 0.8rem;
+    color: var(--accent);
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    margin-bottom: 1.5rem;
+    display: block;
+  }
+
+  .step-icon-wrap {
+    width: 44px; height: 44px;
+    background: var(--accent-light);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1.25rem;
+  }
+
+  .step-icon-wrap svg {
+    width: 20px; height: 20px;
+    stroke: var(--accent);
+    fill: none;
+    stroke-width: 1.75;
+  }
+
+  .step h3 {
+    font-family: var(--serif);
+    font-size: 1.35rem;
+    color: var(--ink);
+    margin-bottom: 0.6rem;
+    letter-spacing: -0.01em;
+  }
+
+  .step p {
+    font-size: 0.875rem;
+    color: var(--muted);
+    line-height: 1.7;
+    font-weight: 300;
+  }
+
+  /* PROBLEM/SOLUTION */
+  .compare-section {
+    padding: 6rem 2rem;
+    background: var(--bg);
+  }
+
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    max-width: 920px;
+    margin: 0 auto;
+  }
+
+  .compare-card {
+    border-radius: 18px;
+    padding: 2rem;
+    border: 1px solid var(--border);
+  }
+
+  .compare-card.without {
+    background: #fefefe;
+  }
+
+  .compare-card.with {
+    background: var(--accent-light);
+    border-color: rgba(42,107,79,0.2);
+  }
+
+  .compare-tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    margin-bottom: 1.5rem;
+  }
+
+  .without .compare-tag { background: #fee2e2; color: #b91c1c; }
+  .with .compare-tag { background: rgba(42,107,79,0.15); color: var(--accent); }
+
+  .entry {
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 1.1rem;
+    align-items: flex-start;
+  }
+
+  .entry-day {
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: var(--muted);
+    min-width: 52px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding-top: 0.18rem;
+    flex-shrink: 0;
+  }
+
+  .entry-text {
+    font-size: 0.875rem;
+    color: var(--ink);
+    line-height: 1.6;
+    font-weight: 300;
+  }
+
+  .entry-text b { font-weight: 500; }
+
+  .compare-result {
+    margin-top: 1.5rem;
+    padding: 0.9rem 1rem;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 400;
+  }
+
+  .without .compare-result { background: #fee2e2; color: #b91c1c; }
+  .with .compare-result { background: rgba(42,107,79,0.12); color: var(--accent); }
+
+  /* FEATURES */
+  .features-section {
+    padding: 6rem 2rem;
+    background: var(--ink);
+  }
+
+  .features-section .section-label { color: var(--accent-mid); }
+  .features-section .section-title { color: #f7f6f2; }
+  .features-section .section-sub { color: #7a776e; }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 18px;
+    overflow: hidden;
+    max-width: 940px;
+    margin: 0 auto;
+  }
+
+  .feat {
+    background: var(--ink);
+    padding: 2rem 1.75rem;
+    transition: background 0.2s;
+  }
+
+  .feat:hover { background: #1e1d1a; }
+
+  .feat-num {
+    font-family: var(--serif);
+    font-size: 0.75rem;
+    color: var(--accent-mid);
+    letter-spacing: 0.06em;
+    margin-bottom: 1.25rem;
+    display: block;
+  }
+
+  .feat h4 {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: #f0ede6;
+    margin-bottom: 0.5rem;
+  }
+
+  .feat p {
+    font-size: 0.83rem;
+    color: #6b6860;
+    line-height: 1.65;
+    font-weight: 300;
+  }
+
+  /* PRICING */
+  .pricing-section {
+    padding: 6rem 2rem;
+    background: var(--white);
+  }
+
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .plan {
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 2rem 1.75rem;
+    background: var(--white);
+    position: relative;
+  }
+
+  .plan.featured {
+    border: 1.5px solid var(--accent);
+    background: var(--accent-light);
+  }
+
+  .pop-badge {
+    position: absolute;
+    top: -11px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--accent);
+    color: white;
+    font-size: 0.68rem;
+    font-weight: 500;
+    padding: 0.2rem 0.8rem;
+    border-radius: 999px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .plan-tier {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.85rem;
+  }
+
+  .plan-price {
+    font-family: var(--serif);
+    font-size: 2.6rem;
+    color: var(--ink);
+    letter-spacing: -0.025em;
+    line-height: 1;
+  }
+
+  .plan-price sub {
+    font-family: var(--sans);
+    font-size: 0.85rem;
+    font-weight: 300;
+    color: var(--muted);
+    vertical-align: baseline;
+  }
+
+  .plan-desc {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin: 0.5rem 0 1.5rem;
+    font-weight: 300;
+    line-height: 1.55;
+  }
+
+  .plan-list {
+    list-style: none;
+    margin-bottom: 2rem;
+  }
+
+  .plan-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    font-size: 0.845rem;
+    color: var(--ink);
+    margin-bottom: 0.55rem;
+    font-weight: 300;
+  }
+
+  .plan-list li::before {
+    content: '';
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent-light);
+    border: 1.5px solid var(--accent);
+    flex-shrink: 0;
+    margin-top: 2px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpolyline points='2,6 5,9 10,3' fill='none' stroke='%232a6b4f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-size: 10px;
+    background-repeat: no-repeat;
+    background-position: center;
+  }
+
+  .plan-btn {
+    display: block;
+    width: 100%;
+    padding: 0.75rem;
+    border-radius: 10px;
+    font-family: var(--sans);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: 1.5px solid var(--border);
+    color: var(--ink);
+    background: transparent;
+  }
+  .plan-btn:hover { background: var(--bg); }
+
+  .plan-btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+  .plan-btn.primary:hover { opacity: 0.88; }
+
+  /* CTA */
+  .cta-section {
+    padding: 7rem 2rem;
+    background: var(--bg);
+    text-align: center;
+  }
+
+  .cta-section h2 {
+    font-family: var(--serif);
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    max-width: 20ch;
+    margin: 0 auto 1rem;
+    color: var(--ink);
+  }
+
+  .cta-section p {
+    color: var(--muted);
+    font-size: 0.95rem;
+    font-weight: 300;
+    margin-bottom: 2.5rem;
+  }
+
+  .cta-form {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .cta-form input[type="email"] {
+    padding: 0.8rem 1.4rem;
+    border: 1.5px solid var(--border);
+    border-radius: 999px;
+    font-family: var(--sans);
+    font-size: 0.9rem;
+    background: var(--white);
+    color: var(--ink);
+    width: 280px;
+    outline: none;
+    transition: border-color 0.2s;
+    font-weight: 300;
+  }
+  .cta-form input:focus { border-color: var(--accent); }
+  .cta-form input::placeholder { color: #bbb; }
+
+  .cta-form button {
+    padding: 0.8rem 1.75rem;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 999px;
+    font-family: var(--sans);
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .cta-form button:hover { opacity: 0.88; }
+  .cta-form button:active { transform: scale(0.98); }
+
+  /* FOOTER */
+  footer {
+    padding: 2rem 2.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 1rem;
+    background: var(--white);
+  }
+
+  .footer-logo {
+    font-family: var(--serif);
+    font-size: 1.1rem;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  footer p {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 300;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(22px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(22px);
+    transition: opacity 0.65s ease, transform 0.65s ease;
+  }
+  .reveal.visible { opacity: 1; transform: none; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--ink);
+    color: #f7f6f2;
+    padding: 0.75rem 1.5rem;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    z-index: 999;
+    transition: transform 0.3s ease;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* RESPONSIVE */
+  @media (max-width: 760px) {
+    nav { padding: 1rem 1.25rem; }
+    .nav-links a:not(.nav-cta) { display: none; }
+    .hero { padding: 6.5rem 1.25rem 4rem; }
+    .hero-form { flex-direction: column; align-items: center; }
+    .hero-form input { width: 100%; max-width: 300px; }
+    .steps { grid-template-columns: 1fr; }
+    .compare-grid { grid-template-columns: 1fr; }
+    .features-grid { grid-template-columns: 1fr; }
+    .pricing-grid { grid-template-columns: 1fr; }
+    footer { flex-direction: column; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="#"><span class="logo-dot"></span> PureContext</a>
+  <div class="nav-links">
+    <a href="#how">How it works</a>
+    <a href="#pricing">Pricing</a>
+    <a href="#notify" class="nav-cta">Get early access</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-eyebrow">
+    <span class="eyebrow-dot"></span>
+    Browser extension &nbsp;·&nbsp; Launching soon
+  </div>
+
+  <h1>Your AI memory layer, <em>everywhere</em></h1>
+
+  <p class="hero-sub">
+    Stop re-explaining your projects, stack, and goals every time you switch AI platforms. PureContext captures your context once and injects it anywhere — ChatGPT, Claude, Gemini, Perplexity.
+  </p>
+
+  <form class="hero-form" id="hero-form" onsubmit="handleSignup(event,'hero-form')">
+    <input type="email" placeholder="your@email.com" required autocomplete="email" />
+    <button type="submit">Notify me at launch</button>
+  </form>
+
+  <p class="hero-note">No spam. Just one launch email. Free tier included — no credit card needed.</p>
+
+  <div class="platforms">
+    <span class="platforms-label">Works with</span>
+    <div class="p-pill"><span class="p-dot"></span>ChatGPT</div>
+    <div class="p-pill"><span class="p-dot"></span>Claude</div>
+    <div class="p-pill"><span class="p-dot"></span>Gemini</div>
+    <div class="p-pill"><span class="p-dot"></span>Perplexity</div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how-section" id="how">
+  <div class="section-wrap">
+    <p class="section-label reveal">How it works</p>
+    <h2 class="section-title reveal">Three steps. Zero friction.</h2>
+    <p class="section-sub reveal">PureContext runs quietly alongside your existing AI tools. You stay in full control — nothing is saved or injected without you choosing it.</p>
+
+    <div class="steps reveal">
+      <div class="step">
+        <span class="step-number">Step 01</span>
+        <div class="step-icon-wrap">
+          <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        </div>
+        <h3>Capture</h3>
+        <p>After a valuable AI conversation, click "Save as Context." PureContext structures and stores the key information — no copy/paste, no manual notes.</p>
+      </div>
+
+      <div class="step">
+        <span class="step-number">Step 02</span>
+        <div class="step-icon-wrap">
+          <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        </div>
+        <h3>Store</h3>
+        <p>Contexts live locally in your browser by default. Your data stays on your device. Optional encrypted cloud sync lets you access it from any machine.</p>
+      </div>
+
+      <div class="step">
+        <span class="step-number">Step 03</span>
+        <div class="step-icon-wrap">
+          <svg viewBox="0 0 24 24"><polyline points="22 2 11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </div>
+        <h3>Inject</h3>
+        <p>Start any new AI chat. PureContext suggests your relevant saved contexts. One click to inject — and the AI already knows your project, goals, and constraints.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROBLEM / SOLUTION -->
+<section class="compare-section">
+  <div class="section-wrap">
+    <p class="section-label reveal">The problem</p>
+    <h2 class="section-title reveal">You lose 30–45 minutes a week<br>explaining the same things twice</h2>
+    <p class="section-sub reveal">Every AI platform has zero memory of what you discussed elsewhere. PureContext fixes that permanently.</p>
+
+    <div class="compare-grid">
+      <div class="compare-card without reveal">
+        <span class="compare-tag">Without PureContext</span>
+        <div class="entry">
+          <span class="entry-day">Monday</span>
+          <span class="entry-text">Briefs Claude on the project — React Native, B2B SaaS, target market, competitors</span>
+        </div>
+        <div class="entry">
+          <span class="entry-day">Wednesday</span>
+          <span class="entry-text">Opens ChatGPT → re-explains everything again from scratch — <b>10 min wasted</b></span>
+        </div>
+        <div class="entry">
+          <span class="entry-day">Friday</span>
+          <span class="entry-text">Back to Claude → AI has forgotten everything → explains for the third time — <b>10 more min</b></span>
+        </div>
+        <div class="compare-result">⏱ 30–45 minutes wasted per week, per professional</div>
+      </div>
+
+      <div class="compare-card with reveal">
+        <span class="compare-tag">With PureContext</span>
+        <div class="entry">
+          <span class="entry-day">Monday</span>
+          <span class="entry-text">Saves the Claude conversation as "Mobile App Project" — one click</span>
+        </div>
+        <div class="entry">
+          <span class="entry-day">Wednesday</span>
+          <span class="entry-text">Opens ChatGPT → PureContext suggests the saved context → clicks Inject → <b>AI already knows everything</b></span>
+        </div>
+        <div class="entry">
+          <span class="entry-day">Friday</span>
+          <span class="entry-text">Returns to Claude → injects same context in one click → picks up exactly where they left off</span>
+        </div>
+        <div class="compare-result">✓ 2–5 hours saved per week. Every single week.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="features-section">
+  <div class="section-wrap">
+    <p class="section-label reveal">What's included</p>
+    <h2 class="section-title reveal">Everything you need. Nothing you don't.</h2>
+    <p class="section-sub reveal">Built for professionals who use AI daily — not a toy, not an experiment.</p>
+
+    <div class="features-grid reveal">
+      <div class="feat">
+        <span class="feat-num">01</span>
+        <h4>One-click capture</h4>
+        <p>Save context from any AI conversation instantly. No manual notes, no copy/paste.</p>
+      </div>
+      <div class="feat">
+        <span class="feat-num">02</span>
+        <h4>Smart tagging</h4>
+        <p>Organize by project, topic, or platform. Find any context in seconds.</p>
+      </div>
+      <div class="feat">
+        <span class="feat-num">03</span>
+        <h4>Privacy-first storage</h4>
+        <p>All data stored locally by default. Cloud sync is opt-in and end-to-end encrypted.</p>
+      </div>
+      <div class="feat">
+        <span class="feat-num">04</span>
+        <h4>Universal platform support</h4>
+        <p>Works with ChatGPT, Claude, Gemini, and Perplexity — one tool for your whole workflow.</p>
+      </div>
+      <div class="feat">
+        <span class="feat-num">05</span>
+        <h4>Instant injection</h4>
+        <p>PureContext detects relevant contexts and suggests them the moment you open a new chat.</p>
+      </div>
+      <div class="feat">
+        <span class="feat-num">06</span>
+        <h4>Search & filter</h4>
+        <p>Find any context by keyword, tag, date, or platform — instantly, even with hundreds saved.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="pricing-section" id="pricing">
+  <div class="section-wrap">
+    <p class="section-label reveal">Pricing</p>
+    <h2 class="section-title reveal">Simple, honest pricing</h2>
+    <p class="section-sub reveal">Start free. Upgrade when you're ready. No surprise charges.</p>
+
+    <div class="pricing-grid">
+      <div class="plan reveal">
+        <div class="plan-tier">Free</div>
+        <div class="plan-price">$0 <sub>/ month</sub></div>
+        <div class="plan-desc">For casual users and early testers who want to try it out.</div>
+        <ul class="plan-list">
+          <li>10 saved contexts</li>
+          <li>Local storage only</li>
+          <li>All 4 AI platforms</li>
+          <li>Tag & search</li>
+          <li>Single device</li>
+        </ul>
+        <a href="#notify" class="plan-btn">Get started free</a>
+      </div>
+
+      <div class="plan featured reveal">
+        <div class="pop-badge">Most popular</div>
+        <div class="plan-tier">Pro</div>
+        <div class="plan-price">$8 <sub>/ month</sub></div>
+        <div class="plan-desc">For professionals who rely on AI tools daily across multiple platforms.</div>
+        <ul class="plan-list">
+          <li>Unlimited contexts</li>
+          <li>Encrypted cloud sync</li>
+          <li>Cross-device access</li>
+          <li>AI-assisted extraction</li>
+          <li>Priority support</li>
+        </ul>
+        <a href="#notify" class="plan-btn primary">Get early access</a>
+      </div>
+
+      <div class="plan reveal">
+        <div class="plan-tier">Team</div>
+        <div class="plan-price">$15 <sub>/ user / mo</sub></div>
+        <div class="plan-desc">For small teams and agencies that share context across projects.</div>
+        <ul class="plan-list">
+          <li>Everything in Pro</li>
+          <li>Shared context libraries</li>
+          <li>Team collaboration</li>
+          <li>Admin controls</li>
+          <li>Usage analytics</li>
+        </ul>
+        <a href="#notify" class="plan-btn">Join waitlist</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section class="cta-section" id="notify">
+  <h2 class="reveal">Your AI workflow is about to get a lot cleaner</h2>
+  <p class="reveal">Join the waitlist — be first in when PureContext launches.</p>
+
+  <form class="cta-form reveal" id="cta-form" onsubmit="handleSignup(event,'cta-form')">
+    <input type="email" placeholder="your@email.com" required autocomplete="email" />
+    <button type="submit">Notify me at launch</button>
+  </form>
+</section>
+
+<footer>
+  <div class="footer-logo"><span class="logo-dot"></span> PureContext</div>
+  <p>Your AI memory layer — built for professionals. Launching soon.</p>
+  <p>© 2025 PureContext</p>
+</footer>
+
+<div class="toast" id="toast">✓ You're on the list — we'll notify you at launch.</div>
+
+<script>
+  // ─── REPLACE THIS with your Formspree endpoint after you create a free account ───
+  // Go to formspree.io → New Form → copy the endpoint URL → paste below
+  const FORMSPREE_URL = 'https://formspree.io/f/xaqabalr';
+
+  async function handleSignup(e, formId) {
+    e.preventDefault();
+    const form = document.getElementById(formId);
+    const btn = form.querySelector('button');
+    const email = form.querySelector('input[type="email"]').value.trim();
+
+    btn.textContent = 'Sending...';
+    btn.disabled = true;
+
+    try {
+      const res = await fetch(FORMSPREE_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+
+      if (res.ok) {
+        form.reset();
+        showToast('✓ You\'re on the list — we\'ll notify you at launch.');
+      } else {
+        showToast('Something went wrong. Please try again.');
+      }
+    } catch {
+      showToast('Something went wrong. Please try again.');
+    } finally {
+      btn.textContent = formId === 'hero-form' ? 'Notify me at launch' : 'Notify me at launch';
+      btn.disabled = false;
+    }
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3800);
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry, i) => {
+      if (entry.isIntersecting) {
+        setTimeout(() => entry.target.classList.add('visible'), i * 70);
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.08 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
