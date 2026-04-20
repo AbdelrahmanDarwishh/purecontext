@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Outfit:wght@300;400;500&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -976,36 +977,42 @@
 <div class="toast" id="toast">✓ You're on the list — we'll notify you at launch.</div>
 
 <script>
-  // ─── REPLACE THIS with your Formspree endpoint after you create a free account ───
-  // Go to formspree.io → New Form → copy the endpoint URL → paste below
   const FORMSPREE_URL = 'https://formspree.io/f/xaqabalr';
+  const EMAILJS_SERVICE  = 'service_fpn5gdj';
+  const EMAILJS_TEMPLATE = 'template_g22h61w';
+  const EMAILJS_KEY      = 'BJQ9AziJlMu4teHyk';
 
   async function handleSignup(e, formId) {
     e.preventDefault();
     const form = document.getElementById(formId);
-    const btn = form.querySelector('button');
+    const btn  = form.querySelector('button');
     const email = form.querySelector('input[type="email"]').value.trim();
 
     btn.textContent = 'Sending...';
     btn.disabled = true;
 
     try {
-      const res = await fetch(FORMSPREE_URL, {
+      // 1 — Save to Formspree
+      await fetch(FORMSPREE_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body: JSON.stringify({ email })
       });
 
-      if (res.ok) {
-        form.reset();
-        showToast('✓ You\'re on the list — we\'ll notify you at launch.');
-      } else {
-        showToast('Something went wrong. Please try again.');
-      }
+      // 2 — Send confirmation email via EmailJS
+      await emailjs.send(
+        EMAILJS_SERVICE,
+        EMAILJS_TEMPLATE,
+        { email: email },
+        EMAILJS_KEY
+      );
+
+      form.reset();
+      showToast('✓ You\'re on the list — check your inbox for a confirmation.');
     } catch {
       showToast('Something went wrong. Please try again.');
     } finally {
-      btn.textContent = formId === 'hero-form' ? 'Notify me at launch' : 'Notify me at launch';
+      btn.textContent = 'Notify me at launch';
       btn.disabled = false;
     }
   }
@@ -1014,7 +1021,7 @@
     const toast = document.getElementById('toast');
     toast.textContent = msg;
     toast.classList.add('show');
-    setTimeout(() => toast.classList.remove('show'), 3800);
+    setTimeout(() => toast.classList.remove('show'), 4000);
   }
 
   const observer = new IntersectionObserver((entries) => {
